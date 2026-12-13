@@ -1,0 +1,33 @@
+# Local config with secrets
+config.properties
+
+# Build
+target/
+*.class
+*.jar
+!pom.xml
+
+# H2 data
+data/
+*.db
+*.mv.db
+*.trace.db
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+reports/
+out/
+target/
+.idea/
+*.mv.db
+*.trace.db
+config.properties
