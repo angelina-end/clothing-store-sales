@@ -1,0 +1,183 @@
+package com.store.service;
+
+import com.store.dao.ProductDao;
+import com.store.dao.SaleDao;
+import com.store.dao.TransactionManager;
+import com.store.dto.BrandSalesRow;
+import com.store.dto.SalesByDayRow;
+import com.store.dto.TopProductRow;
+import com.store.dto.SaleCreateRequest;
+import com.store.exception.BusinessException;
+import com.store.exception.EntityNotFoundException;
+import com.store.exception.ValidationException;
+import com.store.model.*;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Comparator;
+import java.util.concurrent.locks.ReentrantLock;
+
+/**
+ * Сервис продаж с ручными JDBC-транзакциями и защитой от гонки остатков.
+ */
+public class SaleServiceImpl implements SaleService {
+
+    private final SaleDao saleDao;
+    private final ProductDao productDao;
+    private final AuthService authService;
+
+    /** Защита от гонки внутри приложения; между процессами защищает SELECT ... FOR UPDATE. */
+    private final ReentrantLock stockLock = new ReentrantLock();
+    private final TransactionManager transactions;
+
+    public SaleServiceImpl(SaleDao saleDao, ProductDao productDao, AuthService authService,
+                           TransactionManager transactions) {
+        this.saleDao = saleDao;
+        this.productDao = productDao;
+        this.authService = authService;
+        this.transactions = transactions;
+    }
+
+    /** Транзакция 1: продажа, позиции и списание остатков. */
+    public Sale createSale(SaleCreateRequest request) {
+        authService.requireRole(Role.ADMIN, Role.CASHIER);
+        validateCreateRequest(request);
+
+        stockLock.lock();
+        try {
+            return transactions.inTransaction(conn -> {
+                Sale sale = new Sale();
+                sale.setSaleDate(LocalDate.now());
+                sale.setUserId(authService.getCurrentUser().getId());
+                sale.setStatus(SaleStatus.NEW);
+                sale.setNote(request.note());
+                sale.setTotalAmount(BigDecimal.ZERO);
+                saleDao.insertSale(conn, sale);
+
+                BigDecimal total = BigDecimal.ZERO;
+                List<SaleItem> items = new ArrayList<>();
+                // единый порядок блокировок исключает взаимоблокировку двух продаж
+                List<SaleCreateRequest.SaleItemRequest> ordered = request.items().stream()
+                        .sorted(Comparator.comparing(SaleCreateRequest.SaleItemRequest::productId))
+                        .toList();
+                for (SaleCreateRequest.SaleItemRequest line : ordered) {
+                    Product product = lockProduct(conn, line.productId());
+                    if (!product.isActive()) {
+                        throw new BusinessException("Товар «" + product.getName() + "» снят с продажи");
+                    }
+                    if (product.getStockQuantity() < line.quantity()) {
+                        throw new BusinessException("Недостаточно товара «" + product.getName() + "». В наличии: "
+                                + product.getStockQuantity() + ", запрошено: " + line.quantity());
+                    }
+                    productDao.updateStock(conn, product.getId(), product.getStockQuantity() - line.quantity());
+
+                    SaleItem item = new SaleItem();
+                    item.setSaleId(sale.getId());
+                    item.setProductId(product.getId());
+                    item.setProductName(product.getName());
+                    item.setBrandName(product.getBrandName());
+                    item.setSizeValue(product.getSizeValue());
+                    item.setColor(product.getColor());
+                    item.setQuantity(line.quantity());
+                    item.setUnitPrice(product.getPrice());
+                    saleDao.insertSaleItem(conn, item);
+                    items.add(item);
+                    total = total.add(product.getPrice().multiply(BigDecimal.valueOf(line.quantity())));
+                }
+
+                saleDao.updateTotal(conn, sale.getId(), total);
+                saleDao.updateStatus(conn, sale.getId(), SaleStatus.COMPLETED);
+                sale.setTotalAmount(total);
+                sale.setStatus(SaleStatus.COMPLETED);
+                sale.setItems(items);
+                return sale;
+            });
+        } finally {
+            stockLock.unlock();
+        }
+    }
+
+    /** Транзакция 2: отмена продажи и возврат товара на склад. */
+    public void cancelSale(Long saleId) {
+        authService.requireRole(Role.ADMIN, Role.CASHIER);
+
+        stockLock.lock();
+        try {
+            transactions.inTransaction(conn -> {
+                Sale sale = saleDao.findByIdForUpdate(conn, saleId)
+                        .orElseThrow(() -> new EntityNotFoundException("Продажа не найдена: id=" + saleId));
+                if (!sale.getStatus().canTransitionTo(SaleStatus.CANCELLED)) {
+                    throw new BusinessException(
+                            "Нельзя отменить продажу в статусе «" + sale.getStatus().getDisplayName() + "»");
+                }
+                for (SaleItem item : sale.getItems()) {
+                    Product product = lockProduct(conn, item.getProductId());
+                    productDao.updateStock(conn, product.getId(), product.getStockQuantity() + item.getQuantity());
+                }
+                saleDao.updateStatus(conn, saleId, SaleStatus.CANCELLED);
+                return null;
+            });
+        } finally {
+            stockLock.unlock();
+        }
+    }
+
+    private Product lockProduct(Connection conn, Long id) {
+        return productDao.findByIdForUpdate(conn, id)
+                .orElseThrow(() -> new EntityNotFoundException("Товар не найден: id=" + id));
+    }
+
+    public Sale getById(Long id) {
+        return saleDao.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Продажа не найдена: id=" + id));
+    }
+
+    public List<Sale> findByDateRange(LocalDate from, LocalDate to, SaleStatus status) {
+        validatePeriod(from, to);
+        return saleDao.findByDateRange(from, to, status);
+    }
+
+    public List<SalesByDayRow> reportSalesByDay(LocalDate from, LocalDate to) {
+        validatePeriod(from, to);
+        return saleDao.salesByDay(from, to);
+    }
+
+    public List<TopProductRow> reportTopProducts(LocalDate from, LocalDate to, int limit) {
+        validatePeriod(from, to);
+        return saleDao.topProducts(from, to, limit);
+    }
+
+    public List<BrandSalesRow> reportSalesByBrand(LocalDate from, LocalDate to) {
+        validatePeriod(from, to);
+        return saleDao.salesByBrand(from, to);
+    }
+
+    private void validatePeriod(LocalDate from, LocalDate to) {
+        if (from == null || to == null) {
+            throw new ValidationException("Даты периода обязательны");
+        }
+        if (from.isAfter(to)) {
+            throw new ValidationException("Дата начала не может быть позже даты окончания");
+        }
+    }
+
+    private void validateCreateRequest(SaleCreateRequest request) {
+        if (request.items() == null || request.items().isEmpty()) {
+            throw new ValidationException("Список товаров в продаже не может быть пустым");
+        }
+        for (SaleCreateRequest.SaleItemRequest item : request.items()) {
+            if (item.productId() == null) {
+                throw new ValidationException("Id товара обязателен");
+            }
+            if (item.quantity() <= 0) {
+                throw new ValidationException("Количество должно быть положительным");
+            }
+            if (item.quantity() > 1000) {
+                throw new ValidationException("Слишком большое количество в одной позиции");
+            }
+        }
+    }
+}
