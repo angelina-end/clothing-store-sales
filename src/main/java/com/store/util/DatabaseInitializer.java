@@ -126,26 +126,26 @@ public final class DatabaseInitializer {
         long levis = getBrandId(conn, "Levi's");
 
         Object[][] products = {
-                {"Air Max 90", nike, Category.SHOES, "Белый", "42", "12990.00", 15, "Классические кроссовки"},
-                {"Air Max 90", nike, Category.SHOES, "Чёрный", "43", "12990.00", 10, "Классические кроссовки"},
-                {"Air Force 1", nike, Category.SHOES, "Белый", "41", "10990.00", 20, "Легендарная модель"},
-                {"Ultraboost 22", adidas, Category.SHOES, "Серый", "42", "15990.00", 8, "Беговые кроссовки"},
-                {"Superstar", adidas, Category.SHOES, "Белый", "40", "8990.00", 25, "Классика"},
-                {"Куртка зимняя", zara, Category.CLOTHES, "Чёрный", "M", "5990.00", 12, "Тёплая куртка"},
-                {"Куртка зимняя", zara, Category.CLOTHES, "Синий", "L", "5990.00", 7, "Тёплая куртка"},
-                {"Джинсы 501", levis, Category.CLOTHES, "Синий", "32", "7990.00", 18, "Классические джинсы"},
-                {"Джинсы 501", levis, Category.CLOTHES, "Чёрный", "34", "7990.00", 14, "Классические джинсы"},
-                {"Футболка Basic", hm, Category.CLOTHES, "Белый", "S", "999.00", 50, "Хлопок 100%"},
-                {"Футболка Basic", hm, Category.CLOTHES, "Чёрный", "M", "999.00", 45, "Хлопок 100%"},
-                {"Футболка Basic", hm, Category.CLOTHES, "Серый", "L", "999.00", 40, "Хлопок 100%"},
-                {"Худи Essentials", puma, Category.CLOTHES, "Чёрный", "M", "3990.00", 22, "С капюшоном"},
-                {"Худи Essentials", puma, Category.CLOTHES, "Серый", "L", "3990.00", 16, "С капюшоном"},
-                {"RS-X", puma, Category.SHOES, "Мульти", "42", "11990.00", 9, "Кроссовки lifestyle"},
-                {"Платье летнее", zara, Category.CLOTHES, "Красный", "S", "3490.00", 11, "Лёгкое платье"},
-                {"Платье летнее", zara, Category.CLOTHES, "Зелёный", "M", "3490.00", 6, "Лёгкое платье"},
-                {"Ботинки Chelsea", nike, Category.SHOES, "Коричневый", "43", "14990.00", 5, "Кожаные ботинки"},
-                {"Свитшот", adidas, Category.CLOTHES, "Синий", "XL", "4490.00", 13, "Трикотаж"},
-                {"Кроссовки Forum", adidas, Category.SHOES, "Белый", "44", "9990.00", 10, "Ретро стиль"}
+                {"Air Max 90", nike, Category.SHOES, "Белый", "42", "129.00", 15, "Классические кроссовки"},
+                {"Air Max 90", nike, Category.SHOES, "Чёрный", "43", "129.00", 10, "Классические кроссовки"},
+                {"Air Force 1", nike, Category.SHOES, "Белый", "41", "109.00", 20, "Легендарная модель"},
+                {"Ultraboost 22", adidas, Category.SHOES, "Серый", "42", "159.00", 8, "Беговые кроссовки"},
+                {"Superstar", adidas, Category.SHOES, "Белый", "40", "189.00", 25, "Классика"},
+                {"Куртка зимняя", zara, Category.CLOTHES, "Чёрный", "M", "159.00", 12, "Тёплая куртка"},
+                {"Куртка зимняя", zara, Category.CLOTHES, "Синий", "L", "169.00", 7, "Тёплая куртка"},
+                {"Джинсы 501", levis, Category.CLOTHES, "Синий", "32", "79.00", 18, "Классические джинсы"},
+                {"Джинсы 501", levis, Category.CLOTHES, "Чёрный", "34", "79.00", 14, "Классические джинсы"},
+                {"Футболка Basic", hm, Category.CLOTHES, "Белый", "S", "59.00", 50, "Хлопок 100%"},
+                {"Футболка Basic", hm, Category.CLOTHES, "Чёрный", "M", "59.00", 45, "Хлопок 100%"},
+                {"Футболка Basic", hm, Category.CLOTHES, "Серый", "L", "59.00", 40, "Хлопок 100%"},
+                {"Худи Essentials", puma, Category.CLOTHES, "Чёрный", "M", "139.00", 22, "С капюшоном"},
+                {"Худи Essentials", puma, Category.CLOTHES, "Серый", "L", "139.00", 16, "С капюшоном"},
+                {"RS-X", puma, Category.SHOES, "Мульти", "42", "119.00", 9, "Кроссовки lifestyle"},
+                {"Платье летнее", zara, Category.CLOTHES, "Красный", "S", "159.00", 11, "Лёгкое платье"},
+                {"Платье летнее", zara, Category.CLOTHES, "Зелёный", "M", "159.00", 6, "Лёгкое платье"},
+                {"Ботинки Chelsea", nike, Category.SHOES, "Коричневый", "43", "204.00", 5, "Кожаные ботинки"},
+                {"Свитшот", adidas, Category.CLOTHES, "Синий", "XL", "129.00", 13, "Трикотаж"},
+                {"Кроссовки Forum", adidas, Category.SHOES, "Белый", "44", "99.00", 10, "Ретро стиль"}
         };
 
         String sql = """
