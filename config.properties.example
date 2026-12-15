@@ -1,0 +1,5 @@
+
+# JDBC URL. Для H2 файловый режим обязателен.
+db.url=jdbc:h2:file:./data/storedb;AUTO_SERVER=TRUE
+db.user=sa
+db.password=
