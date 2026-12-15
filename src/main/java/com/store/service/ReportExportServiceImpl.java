@@ -27,9 +27,9 @@ public class ReportExportServiceImpl implements ReportExportService {
         sb.append('\ufeff');
         sb.append("Дата;Количество продаж;Сумма\n");
         for (SalesByDayRow row : data) {
-            sb.append(row.day()).append(';')
+            sb.append(escapeCsv(row.day() == null ? "" : row.day().toString())).append(';')
                     .append(row.salesCount()).append(';')
-                    .append(formatMoney(row.total())).append('\n');
+                    .append(escapeCsv(formatMoney(row.total()))).append('\n');
         }
         return writeText(target, sb.toString());
     }
@@ -41,8 +41,8 @@ public class ReportExportServiceImpl implements ReportExportService {
         for (TopProductRow row : data) {
             sb.append(escapeCsv(row.productName())).append(';')
                     .append(escapeCsv(row.brandName())).append(';')
-                    .append(row.quantity()).append(';')
-                    .append(formatMoney(row.revenue())).append('\n');
+                    .append(escapeCsv(String.valueOf(row.quantity()))).append(';')
+                    .append(escapeCsv(formatMoney(row.revenue()))).append('\n');
         }
         return writeText(target, sb.toString());
     }
@@ -100,7 +100,7 @@ public class ReportExportServiceImpl implements ReportExportService {
 
     private String escapeCsv(String s) {
         if (s == null) return "";
-        if (s.contains(";") || s.contains("\"") || s.contains("\n")) {
+        if (s.contains(";") || s.contains("\"") || s.contains("\n") || s.contains("\r")) {
             return "\"" + s.replace("\"", "\"\"") + "\"";
         }
         return s;

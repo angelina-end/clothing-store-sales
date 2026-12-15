@@ -216,4 +216,33 @@ class SaleServiceTest {
         assertTrue(SaleStatus.COMPLETED.canTransitionTo(SaleStatus.CANCELLED));
         assertFalse(SaleStatus.CANCELLED.canTransitionTo(SaleStatus.COMPLETED));
     }
+    @Test
+    void createSale_noteLongerThan300Characters_throwsValidation() {
+        SaleCreateRequest req = new SaleCreateRequest("x".repeat(301),
+                List.of(new SaleCreateRequest.SaleItemRequest(1L, 1)));
+        assertThrows(ValidationException.class, () -> saleService.createSale(req));
+    }
+
+    @Test
+    void createSale_duplicateProductIds_throwsValidation() {
+        SaleCreateRequest req = new SaleCreateRequest(null, List.of(
+                new SaleCreateRequest.SaleItemRequest(1L, 1),
+                new SaleCreateRequest.SaleItemRequest(1L, 2)));
+        assertThrows(ValidationException.class, () -> saleService.createSale(req));
+    }
+
+    @Test
+    void createSale_nonPositiveProductId_throwsValidation() {
+        SaleCreateRequest req = new SaleCreateRequest(null,
+                List.of(new SaleCreateRequest.SaleItemRequest(0L, 1)));
+        assertThrows(ValidationException.class, () -> saleService.createSale(req));
+    }
+
+    @Test
+    void createSale_nullLine_throwsValidation() {
+        SaleCreateRequest req = new SaleCreateRequest(null,
+                java.util.Arrays.asList((SaleCreateRequest.SaleItemRequest) null));
+        assertThrows(ValidationException.class, () -> saleService.createSale(req));
+    }
+
 }

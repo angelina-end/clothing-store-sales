@@ -18,6 +18,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Comparator;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
@@ -165,12 +167,26 @@ public class SaleServiceImpl implements SaleService {
     }
 
     private void validateCreateRequest(SaleCreateRequest request) {
+        if (request == null) {
+            throw new ValidationException("Данные продажи обязательны");
+        }
+        if (request.note() != null && request.note().length() > 300) {
+            throw new ValidationException("Примечание не должно превышать 300 символов");
+        }
         if (request.items() == null || request.items().isEmpty()) {
             throw new ValidationException("Список товаров в продаже не может быть пустым");
         }
+
+        Set<Long> productIds = new HashSet<>();
         for (SaleCreateRequest.SaleItemRequest item : request.items()) {
-            if (item.productId() == null) {
-                throw new ValidationException("Id товара обязателен");
+            if (item == null) {
+                throw new ValidationException("Позиция продажи не может быть пустой");
+            }
+            if (item.productId() == null || item.productId() <= 0) {
+                throw new ValidationException("Id товара должен быть положительным числом");
+            }
+            if (!productIds.add(item.productId())) {
+                throw new ValidationException("Один товар не должен повторяться в нескольких позициях продажи");
             }
             if (item.quantity() <= 0) {
                 throw new ValidationException("Количество должно быть положительным");
