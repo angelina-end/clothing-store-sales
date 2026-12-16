@@ -23,7 +23,7 @@ public class ReportExportServiceImpl implements ReportExportService {
 
     public Path exportSalesByDayCsv(List<SalesByDayRow> data, Path target) {
         StringBuilder sb = new StringBuilder();
-        // UTF-8 BOM for Excel
+        // UTF-8 BOM for Excel строка ниже для рус букв
         sb.append('\ufeff');
         sb.append("Дата;Количество продаж;Сумма\n");
         for (SalesByDayRow row : data) {
@@ -31,11 +31,11 @@ public class ReportExportServiceImpl implements ReportExportService {
                     .append(row.salesCount()).append(';')
                     .append(escapeCsv(formatMoney(row.total()))).append('\n');
         }
-        return writeText(target, sb.toString());
+        return writeText(target, sb.toString());// путь к файлу и текст
     }
 
     public Path exportTopProductsCsv(List<TopProductRow> data, Path target) {
-        StringBuilder sb = new StringBuilder();
+        StringBuilder sb = new StringBuilder();//создаёт новый пустой объект для многократной записи
         sb.append('\ufeff');
         sb.append("Товар;Бренд;Продано шт;Выручка\n");
         for (TopProductRow row : data) {
@@ -48,14 +48,14 @@ public class ReportExportServiceImpl implements ReportExportService {
     }
 
     public Path exportSalesByBrandXlsx(List<BrandSalesRow> data, Path target) {
-        try (Workbook wb = new XSSFWorkbook()) {
+        try (Workbook wb = new XSSFWorkbook()) {// эксель книга
             Sheet sheet = wb.createSheet("Продажи по брендам");
-            CellStyle headerStyle = wb.createCellStyle();
+            CellStyle headerStyle = wb.createCellStyle();// описание шрифта стиль ячеек жирный шрифт-стиль
             Font font = wb.createFont();
             font.setBold(true);
             headerStyle.setFont(font);
 
-            Row header = sheet.createRow(0);
+            Row header = sheet.createRow(0);//1 строка
             String[] cols = {"Бренд", "Продано шт", "Выручка"};
             for (int i = 0; i < cols.length; i++) {
                 Cell c = header.createCell(i);
@@ -64,18 +64,18 @@ public class ReportExportServiceImpl implements ReportExportService {
             }
 
             int r = 1;
-            for (BrandSalesRow row : data) {
+            for (BrandSalesRow row : data) {// по каждой строке отчета
                 Row excelRow = sheet.createRow(r++);
                 excelRow.createCell(0).setCellValue(row.brandName());
                 excelRow.createCell(1).setCellValue(row.quantity());
                 // double только для ячейки Excel (API POI), расчёты ведутся в BigDecimal
                 excelRow.createCell(2).setCellValue(row.revenue().doubleValue());
             }
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0; i < 3; i++) {// ширина колонки под слодержимое
                 sheet.autoSizeColumn(i);
             }
-            Files.createDirectories(target.toAbsolutePath().getParent());
-            try (OutputStream os = Files.newOutputStream(target)) {
+            Files.createDirectories(target.toAbsolutePath().getParent());// открывает родительскую папку (нет создает )
+            try (OutputStream os = Files.newOutputStream(target)) {// открывает поток для записи
                 wb.write(os);
             }
             return target;
@@ -84,7 +84,7 @@ public class ReportExportServiceImpl implements ReportExportService {
         }
     }
 
-    private Path writeText(Path target, String content) {
+    private Path writeText(Path target, String content) {// вспомогательный метод для записи
         try {
             Files.createDirectories(target.getParent() != null ? target.getParent() : Path.of("."));
             Files.writeString(target, content, StandardCharsets.UTF_8);
@@ -97,7 +97,7 @@ public class ReportExportServiceImpl implements ReportExportService {
     private String formatMoney(BigDecimal value) {
         return value.toPlainString().replace('.', ',');
     }
-
+// из точки в запятую для денег
     private String escapeCsv(String s) {
         if (s == null) return "";
         if (s.contains(";") || s.contains("\"") || s.contains("\n") || s.contains("\r")) {
@@ -106,3 +106,5 @@ public class ReportExportServiceImpl implements ReportExportService {
         return s;
     }
 }
+//экранирует значение для CSV, чтобы разделители/кавычки/переводы
+// строк внутри значения не сломали структуру файла.

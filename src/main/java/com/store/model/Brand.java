@@ -52,20 +52,20 @@ public class Brand {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(Object o) {//Метод equals определяет, равны ли два объекта. по id
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        Brand brand = (Brand) o;
-        return Objects.equals(id, brand.id);
+        Brand brand = (Brand) o;//приведение типа (cast): говорим компилятору, что o — это Brand, и сохраняем в переменную brand.
+        return Objects.equals(id, brand.id);//сравниваем id двух объектов через Objects.equals
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id);
-    }
+    }//hashCode — метод, возвращающий хеш-код (целое число) объекта.(для коллекции)
 
     @Override
     public String toString() {
         return name;
-    }
+    }//toString — метод, возвращающий строковое представление объекта.
 }

@@ -1,7 +1,7 @@
 package com.store.exception;
 
 /**
- * Базовое исключение приложения.
+ * прост родительский класс базовых ошибок выводящий сообщение ощибки + причину
  */
 public class AppException extends RuntimeException {
     public AppException(String message) {

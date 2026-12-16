@@ -20,7 +20,7 @@ public final class PasswordUtil {
     private PasswordUtil() {
     }
 
-    public static String generateSalt() {
+    public static String generateSalt() {//16 байт рандомных чисел
         byte[] salt = new byte[16];
         RANDOM.nextBytes(salt);
         return Base64.getEncoder().encodeToString(salt);

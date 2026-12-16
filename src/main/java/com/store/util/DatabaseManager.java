@@ -12,8 +12,7 @@ import java.sql.SQLException;
 import java.util.Properties;
 
 /**
- * Выдаёт новое соединение на каждую операцию. Настройки берутся из config.properties
- * в рабочей папке; без файла используется локальная файловая H2.
+ * подключение к бд слвоарь читаем конфиг данные = подключение, пусто= умолчание
  */
 public final class DatabaseManager {
 

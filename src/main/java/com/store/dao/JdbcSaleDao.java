@@ -93,7 +93,8 @@ public class JdbcSaleDao implements SaleDao {
                 return Optional.of(sale);
             }
         }
-    }
+    }// найти продажу по id (при необходимости — с блокировкой строки), превратить строку в Sale,
+    // догрузить её позиции SaleItem и вернуть Optional<Sale>
 
     private List<SaleItem> loadItems(Connection conn, Long saleId) throws SQLException {
         String sql = """
@@ -124,7 +125,10 @@ public class JdbcSaleDao implements SaleDao {
             }
         }
         return items;
-    }
+    }//Загружает все позиции (SaleItem) одной продажи по её saleId, присоединяя данные товара
+    // и бренда, и возвращает их списком.
+
+
 
     @Override
     public List<Sale> findByDateRange(LocalDate from, LocalDate to, SaleStatus status) {
@@ -236,7 +240,10 @@ public class JdbcSaleDao implements SaleDao {
     @FunctionalInterface
     private interface RowMapper<T> {
         T map(ResultSet rs) throws SQLException;
-    }
+    }//Внутренний функциональный интерфейс RowMapper<T> объявляет один метод
+    // map(ResultSet) → T, чтобы через лямбду превращать строку результата в объект нужного типа.
+
+
 
     private <T> List<T> query(String sql, LocalDate from, LocalDate to, Integer limit, RowMapper<T> mapper) {
         List<T> result = new ArrayList<>();
@@ -269,6 +276,6 @@ public class JdbcSaleDao implements SaleDao {
                 SaleStatus.fromString(rs.getString("status")),
                 rs.getString("note"),
                 ts != null ? ts.toLocalDateTime() : LocalDateTime.now()
-        );
+        );// строка бд -> объект
     }
 }

@@ -15,6 +15,9 @@ import java.util.function.Supplier;
  * Для каждой транзакции используется отдельное соединение.
  */
 public class JdbcTransactionManager implements TransactionManager {
+    //Supplier<Connection> — функциональный интерфейс: «функция без параметров, возвращающая Connection».
+    // Здесь хранится «поставщик соединений»: при вызове .get() он выдаёт новое соединение.
+    // private final — неизменяемое поле.
 
     private final Supplier<Connection> connectionProvider;
 
@@ -51,7 +54,6 @@ public class JdbcTransactionManager implements TransactionManager {
             } finally {
                 try {
                     if (!conn.isClosed()) {
-                        // Требование проекта: после транзакции восстановить autoCommit(true).
                         conn.setAutoCommit(true);
                     }
                 } catch (SQLException restoreException) {
@@ -65,7 +67,8 @@ public class JdbcTransactionManager implements TransactionManager {
         } catch (SQLException e) {
             throw new DataAccessException("Ошибка получения или закрытия JDBC-соединения", e);
         }
-    }
+    }//открыть соединение → выключить автокоммит → выполнить действие → при успехе commit и вернуть результат,
+    // при ошибке rollback и пробросить ошибку → в любом случае восстановить autoCommit(true) и закрыть соединение.
 
     private void rollback(Connection conn, Throwable primaryFailure) {
         try {

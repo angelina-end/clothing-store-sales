@@ -31,7 +31,9 @@ public class SaleServiceImpl implements SaleService {
     private final ProductDao productDao;
     private final AuthService authService;
 
-    /** Защита от гонки внутри приложения; между процессами защищает SELECT ... FOR UPDATE. */
+    /**
+     * Защита от гонки внутри приложения; между процессами защищает SELECT ... FOR UPDATE.
+     */
     private final ReentrantLock stockLock = new ReentrantLock();
     private final TransactionManager transactions;
 
@@ -43,7 +45,9 @@ public class SaleServiceImpl implements SaleService {
         this.transactions = transactions;
     }
 
-    /** Транзакция 1: продажа, позиции и списание остатков. */
+    /**
+     * Транзакция 1: продажа, позиции и списание остатков.
+     */
     public Sale createSale(SaleCreateRequest request) {
         authService.requireRole(Role.ADMIN, Role.CASHIER);
         validateCreateRequest(request);
@@ -59,12 +63,17 @@ public class SaleServiceImpl implements SaleService {
                 sale.setTotalAmount(BigDecimal.ZERO);
                 saleDao.insertSale(conn, sale);
 
+                //создаёт объект Sale (дата — сегодня, пользователь — текущий вошедший, статус NEW, примечание из
+                // запроса, сумма 0) и вставляет его в таблицу sales. insertSale возвращает сгенерированный id
+
                 BigDecimal total = BigDecimal.ZERO;
                 List<SaleItem> items = new ArrayList<>();
                 // единый порядок блокировок исключает взаимоблокировку двух продаж
                 List<SaleCreateRequest.SaleItemRequest> ordered = request.items().stream()
                         .sorted(Comparator.comparing(SaleCreateRequest.SaleItemRequest::productId))
                         .toList();
+                //  создаёт накопитель суммы total, список items для возврата, и сортирует позиции запроса
+                //  по productId в ordered.
                 for (SaleCreateRequest.SaleItemRequest line : ordered) {
                     Product product = lockProduct(conn, line.productId());
                     if (!product.isActive()) {
@@ -75,7 +84,8 @@ public class SaleServiceImpl implements SaleService {
                                 + product.getStockQuantity() + ", запрошено: " + line.quantity());
                     }
                     productDao.updateStock(conn, product.getId(), product.getStockQuantity() - line.quantity());
-
+                    //Для каждой позиции из запроса: находит товар и блокирует его в БД, проверяет, что товар активен и его хватает на складе,
+                    // уменьшает остаток, создаёт строку чека с данными товара и добавляет сумму к итогу.
                     SaleItem item = new SaleItem();
                     item.setSaleId(sale.getId());
                     item.setProductId(product.getId());
@@ -89,34 +99,38 @@ public class SaleServiceImpl implements SaleService {
                     items.add(item);
                     total = total.add(product.getPrice().multiply(BigDecimal.valueOf(line.quantity())));
                 }
-
+                //здаётся SaleItem — снимок данных товара на момент продажи, плюс saleId, productId, quantity.
+                // Вставляется в sale_items, добавляется в список items, сумма total увеличивается на цена × количество.
                 saleDao.updateTotal(conn, sale.getId(), total);
                 saleDao.updateStatus(conn, sale.getId(), SaleStatus.COMPLETED);
                 sale.setTotalAmount(total);
                 sale.setStatus(SaleStatus.COMPLETED);
                 sale.setItems(items);
                 return sale;
-            });
+            });//обновляет в БД итоговую сумму и статус (COMPLETED), заполняет эти же поля в объекте
+            // Sale плюс список позиций и возвращает Sale из лямбды.
         } finally {
             stockLock.unlock();
         }
     }
 
-    /** Транзакция 2: отмена продажи и возврат товара на склад. */
+    /**
+     * Транзакция 2: отмена продажи и возврат товара на склад.
+     */
     public void cancelSale(Long saleId) {
         authService.requireRole(Role.ADMIN, Role.CASHIER);
 
         stockLock.lock();
         try {
             transactions.inTransaction(conn -> {
-                Sale sale = saleDao.findByIdForUpdate(conn, saleId)
+                Sale sale = saleDao.findByIdForUpdate(conn, saleId)//загрузка продажи
                         .orElseThrow(() -> new EntityNotFoundException("Продажа не найдена: id=" + saleId));
                 if (!sale.getStatus().canTransitionTo(SaleStatus.CANCELLED)) {
                     throw new BusinessException(
                             "Нельзя отменить продажу в статусе «" + sale.getStatus().getDisplayName() + "»");
                 }
-                for (SaleItem item : sale.getItems()) {
-                    Product product = lockProduct(conn, item.getProductId());
+                for (SaleItem item : sale.getItems()) {// возрат на склад 3 строчка 1 перебор
+                    Product product = lockProduct(conn, item.getProductId());// загружаем товар по productId с блокировкой строки
                     productDao.updateStock(conn, product.getId(), product.getStockQuantity() + item.getQuantity());
                 }
                 saleDao.updateStatus(conn, saleId, SaleStatus.CANCELLED);
@@ -197,3 +211,5 @@ public class SaleServiceImpl implements SaleService {
         }
     }
 }
+//проверяем, что каждая позиция не null, productId положительный и уникальный среди позиций,
+// quantity в диапазоне 1..1000. При нарушении — ValidationException с понятным текстом.

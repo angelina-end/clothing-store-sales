@@ -18,7 +18,9 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ProductServiceTest {
-
+//тесты проверяют ProductServiceImpl с заглушками DAO: поиск по фильтру, создание \
+// (успех/ошибки валидации/нет прав), получение по id, обновление, мягкое удаление. @BeforeEach готовит
+// окружение перед каждым тестом.
     private InMemoryProductDao productDao;
     private ProductService productService;
     private AuthService authService;

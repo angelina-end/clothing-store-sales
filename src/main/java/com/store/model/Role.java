@@ -11,6 +11,6 @@ public enum Role {
         if (value == null) {
             throw new IllegalArgumentException("Role value cannot be null");
         }
-        return Role.valueOf(value.trim().toUpperCase());
+        return Role.valueOf(value.trim().toUpperCase());//valueOf — метод enum. Он принимает строку с именем константы и возвращает соответствующий объект
     }
 }

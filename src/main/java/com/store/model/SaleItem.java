@@ -2,7 +2,7 @@ package com.store.model;
 
 import java.math.BigDecimal;
 import java.util.Objects;
-
+//Sale — шапка чека (когда, кто, итог, статус), SaleItem — строки чека (что, сколько, по какой цене)
 public class SaleItem {
     private Long id;
     private Long saleId;

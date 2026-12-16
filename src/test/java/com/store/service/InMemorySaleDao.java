@@ -14,7 +14,8 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
-
+//тестовая заглушка SaleDao, хранящая продажи и позиции в памяти и реализующая вставку, поиск,
+// фильтр по дате/статусу и обновление статуса/суммы, а аналитические методы возвращают пустые списки.
 public class InMemorySaleDao implements SaleDao {
 
     private final Map<Long, Sale> store = new LinkedHashMap<>();

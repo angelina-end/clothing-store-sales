@@ -18,7 +18,7 @@ public class JdbcProductDao implements ProductDao {
 
     private static final Set<String> ALLOWED_ORDER = Set.of(
             "name", "price", "stock_quantity", "brand_name", "color", "size_value"
-    );
+    );//белый список допустимых полей сортировки.
 
     @Override
     public List<Product> findByFilter(ProductFilter filter) {
@@ -29,7 +29,8 @@ public class JdbcProductDao implements ProductDao {
                 FROM products p
                 JOIN brands b ON b.id = p.brand_id
                 WHERE 1=1
-                """);
+                """);//Создаётся заготовка SQL-запроса для поиска товаров вместе с названием бренда
+        // через соединение таблиц и заглушкой WHERE 1=1 для последующего добавления условий фильтра.
         List<Object> params = new ArrayList<>();
         appendFilters(sql, params, filter);
 
@@ -43,6 +44,8 @@ public class JdbcProductDao implements ProductDao {
         sql.append(" LIMIT ? OFFSET ?");
         params.add(filter.limit());
         params.add(filter.offset());
+//выбирается безопасное поле сортировки, оно превращается в имя колонки, дописывается ORDER BY ... ASC/DESC
+// и LIMIT ? OFFSET ?, а значения лимита и смещения кладутся в список параметров для последующей подстановки.
 
         List<Product> list = new ArrayList<>();
         try (Connection conn = DatabaseManager.getConnection();
@@ -88,6 +91,10 @@ public class JdbcProductDao implements ProductDao {
         }
     }
 
+    //Метод добавляет в SQL-запрос условия `AND` для каждого заполненного поля фильтра
+    //  и складывает соответствующие значения в список параметров для последующей подстановки.
+
+
     private void setParams(PreparedStatement ps, List<Object> params) throws SQLException {
         for (int i = 0; i < params.size(); i++) {
             Object p = params.get(i);
@@ -102,6 +109,11 @@ public class JdbcProductDao implements ProductDao {
             }
         }
     }
+
+
+    //Метод подставляет значения из списка параметров в соответствующие ? подготовленного
+    // SQL-запроса, чтобы запрос можно было безопасно выполнить с переданными данными.
+
 
     @Override
     public Optional<Product> findById(Long id) {
@@ -179,6 +191,7 @@ public class JdbcProductDao implements ProductDao {
             throw new DataAccessException("Error saving product", e);
         }
     }
+    //вставить товар в БД, получить от БД его новый id, записать этот id в объект и вернуть объект.
 
     @Override
     public void update(Product product) {

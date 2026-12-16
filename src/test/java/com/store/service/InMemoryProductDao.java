@@ -10,7 +10,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 /**
- * Ручная заглушка DAO для unit-тестов.
+ *  тестовая заглушка ProductDao, которая хранит товары в памяти (Map), а не в БД: ищет по фильтру
+ *  (потоковая фильтрация полей), находит по id, сохраняет с генерацией id, обновляет, деактивирует и
+ *  меняет остаток. Используется в тестах сервисов вместо JdbcProductDao.
  */
 public class InMemoryProductDao implements ProductDao {
 

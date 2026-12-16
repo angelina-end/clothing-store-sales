@@ -21,21 +21,19 @@ public enum SaleStatus {
     /**
      * Возвращает множество статусов, в которые разрешён переход из текущего.
      */
-    public Set<SaleStatus> allowedTransitions() {
+    public Set<SaleStatus> allowedTransitions() {//метод возвращает множество объектов
         return switch (this) {
             case NEW -> EnumSet.of(COMPLETED, CANCELLED);
             case COMPLETED -> EnumSet.of(CANCELLED); // возврат / отмена завершённой продажи
-            case CANCELLED -> EnumSet.noneOf(SaleStatus.class); // финальный
+            case CANCELLED -> EnumSet.noneOf(SaleStatus.class); // финальный, создаёт пустое множество для типа SaleStatus
         };
     }
 
-    /**
-     * Проверяет, разрешён ли переход в указанный статус.
-     */
+
     public boolean canTransitionTo(SaleStatus target) {
         return allowedTransitions().contains(target);
     }
-
+// для строки выше проверяет можно ли перейти в другой статус и выводит тру или фолс (из нью-комплитед)
     public String getDisplayName() {
         return switch (this) {
             case NEW -> "Новая";

@@ -39,7 +39,7 @@ public class AuthServiceImpl implements AuthService {
         if (!PasswordUtil.verifyPassword(password, user.getSalt(), user.getPasswordHash())) {
             throw new BusinessException("Неверный логин или пароль");
         }
-        this.currentUser = user;
+        this.currentUser = user;//вход
         return user;
     }
 

@@ -103,7 +103,7 @@ public class LoginFrame extends JFrame {
 
     private void doLogin(JTextField loginField, JPasswordField passField) {
         try {
-            authService.login(loginField.getText(), new String(passField.getPassword()));
+            authService.login(loginField.getText(), new String(passField.getPassword()));// с сервисом
             dispose();
             onSuccess.run();
         } catch (AppException ex) {
